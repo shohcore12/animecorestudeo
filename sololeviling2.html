@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solo Leveling - Serious System UI</title>
+    <style>
+        /* ==========================================
+           RESET & CORE SETUP
+           ========================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Consolas', 'Lucida Console', 'Courier New', monospace;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000206;
+            color: #00f0ff;
+        }
+
+        /* START OVERLAY */
+        #start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #01040a;
+            z-index: 999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cyber-start-btn {
+            padding: 22px 60px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.05);
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.5), inset 0 0 15px rgba(0, 240, 255, 0.3);
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .cyber-start-btn:hover {
+            background: #00f0ff;
+            color: #000;
+            box-shadow: 0 0 60px #00f0ff;
+            transform: scale(1.05);
+        }
+
+        /* VIDEO CONTAINERS */
+        .video-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        .video-container.active {
+            display: block;
+            opacity: 1;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #dark-transition {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+
+        #dark-transition.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* ACTION BUTTONS */
+        .action-btn {
+            position: absolute;
+            right: 50px;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 18px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #00f0ff;
+            background: rgba(2, 10, 25, 0.85);
+            border: 1px solid #00f0ff;
+            border-right: 5px solid #00f0ff;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: all 0.3s;
+            z-index: 100;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .action-btn:hover {
+            background: #00f0ff;
+            color: #000;
+            box-shadow: 0 0 40px #00f0ff;
+        }
+
+        /* ==========================================
+           JIDDIY SCI-FI HUD MODAL STYLES
+           ========================================== */
+        .system-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 3, 10, 0.92);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            backdrop-filter: blur(10px);
+            perspective: 1000px;
+        }
+
+        .system-modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* HUD Frame Design */
+        .hud-outer-frame {
+            position: relative;
+            width: 800px;
+            max-width: 92%;
+            background: rgba(2, 12, 28, 0.92);
+            border: 2px solid #00aeff;
+            box-shadow: 
+                0 0 50px rgba(0, 174, 255, 0.7), 
+                inset 0 0 40px rgba(0, 174, 255, 0.4);
+            padding: 35px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transform-origin: center;
+        }
+
+        /* Frame Corner Cyber Clips */
+        .hud-outer-frame::before {
+            content: '';
+            position: absolute;
+            top: -10px; left: -10px; right: -10px; bottom: -10px;
+            border: 2px solid #00f0ff;
+            clip-path: polygon(
+                0 45px, 45px 0, 
+                calc(100% - 45px) 0, 100% 45px, 
+                100% calc(100% - 45px), calc(100% - 45px) 100%, 
+                45px 100%, 0 calc(100% - 45px)
+            );
+            pointer-events: none;
+            box-shadow: 0 0 25px #00f0ff;
+        }
+
+        .hud-inner-box {
+            width: 100%;
+            border: 1px solid rgba(0, 240, 255, 0.7);
+            background: rgba(1, 8, 20, 0.95);
+            box-shadow: inset 0 0 30px rgba(0, 240, 255, 0.25);
+            padding: 35px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hud-header-title {
+            color: #ffffff;
+            font-size: 1.6rem;
+            letter-spacing: 6px;
+            font-weight: 900;
+            text-shadow: 0 0 15px #00f0ff, 0 0 30px #00f0ff;
+            margin-bottom: 30px;
+            border-bottom: 2px dashed rgba(0, 240, 255, 0.5);
+            padding-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        /* STATUS GRID */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 40px;
+            text-align: left;
+            font-size: 1.25rem;
+            color: #d8f5ff;
+            letter-spacing: 2px;
+            padding: 10px 20px;
+        }
+
+        .status-item span {
+            color: #00f0ff;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00f0ff;
+        }
+
+        .quest-text {
+            font-size: 1.35rem;
+            line-height: 1.8;
+            color: #d8f5ff;
+            text-shadow: 0 0 12px rgba(0, 240, 255, 0.7);
+            margin: 20px 0;
+            font-weight: 600;
+        }
+
+        /* ==========================================
+           JIDDIY ANIMATSIYALAR (GLITCH + 3D CAMERA)
+           ========================================== */
+
+        /* 1. STATUS OYNASI ANIMATSIYASI: Heavy Glitch & Zoom Drop */
+        .system-modal-overlay.active #status-frame {
+            animation: seriousStatusEntrance 0.5s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+        }
+
+        @keyframes seriousStatusEntrance {
+            0% {
+                transform: scale(1.4) translateZ(150px) rotateX(15deg);
+                opacity: 0;
+                filter: brightness(5) contrast(2) blur(12px);
+            }
+            30% {
+                transform: scale(0.95) translateZ(-20px) rotateX(-5deg);
+                filter: brightness(2) contrast(1.5) blur(0px);
+            }
+            60% {
+                transform: scale(1.02) translateZ(10px);
+                filter: brightness(1.2);
+            }
+            100% {
+                transform: scale(1) translateZ(0) rotateX(0deg);
+                opacity: 1;
+                filter: brightness(1);
+            }
+        }
+
+        /* 2. KVEST OYNASI ANIMATSIYASI: Rapid Cyber Slide & Pulse */
+        .system-modal-overlay.active #quest-frame {
+            animation: seriousQuestEntrance 0.6s ease-out forwards;
+        }
+
+        @keyframes seriousQuestEntrance {
+            0% {
+                transform: translateY(-80px) scaleY(0.3);
+                opacity: 0;
+                filter: brightness(3);
+            }
+            50% {
+                transform: translateY(10px) scaleY(1.05);
+                filter: brightness(1.5);
+            }
+            100% {
+                transform: translateY(0) scaleY(1);
+                opacity: 1;
+                filter: brightness(1);
+            }
+        }
+
+        /* 3. LEVEL UP ANIMATSIYASI: Intense Holographic Pulse & Flash */
+        .system-modal-overlay.active #levelup-frame {
+            animation: seriousLevelUpEntrance 0.7s cubic-bezier(0.15, 0.85, 0.35, 1.2) forwards;
+        }
+
+        @keyframes seriousLevelUpEntrance {
+            0% {
+                transform: scale(0.1) rotate(-10deg);
+                opacity: 0;
+                filter: brightness(6) drop-shadow(0 0 50px #00f0ff);
+            }
+            60% {
+                transform: scale(1.06) rotate(2deg);
+                filter: brightness(2) drop-shadow(0 0 30px #00f0ff);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+                filter: brightness(1);
+            }
+        }
+
+        /* KIBER SKANERLASH LINIYASI (Background Effect) */
+        .laser-scanner {
+            position: absolute;
+            top: -100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, transparent 0%, rgba(0, 240, 255, 0.2) 50%, transparent 100%);
+            animation: laserScan 3s infinite linear;
+            pointer-events: none;
+        }
+
+        @keyframes laserScan {
+            0% { top: -100%; }
+            100% { top: 100%; }
+        }
+
+        /* BUTTON STYLE */
+        .hud-btn {
+            margin-top: 25px;
+            padding: 14px 55px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 3px;
+            cursor: pointer;
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.05);
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .hud-btn:hover {
+            background: #00f0ff;
+            color: #000;
+            box-shadow: 0 0 45px #00f0ff;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- START OVERLAY -->
+    <div id="start-overlay">
+        <button class="cyber-start-btn" onclick="startPortal()">TIZIMGA KIRISH</button>
+    </div>
+
+    <div id="dark-transition"></div>
+
+    <!-- 1. INTRO VIDEO (22s Ovozli) -->
+    <div id="intro-container" class="video-container">
+        <video id="intro-video" playsinline preload="auto">
+            <source src="video_2026-08-10_19-13-06.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- 2. STATUS WINDOW (20s) -->
+    <div id="status-modal" class="system-modal-overlay">
+        <div class="hud-outer-frame" id="status-frame">
+            <div class="hud-inner-box">
+                <div class="laser-scanner"></div>
+                <div class="hud-header-title">[ STATUS OYNASI ]</div>
+                <div class="status-grid">
+                    <div class="status-item">Unvon: <span>E-rank</span></div>
+                    <div class="status-item">Level: <span>1</span></div>
+                    <div class="status-item">XP: <span>0</span></div>
+                    <div class="status-item">Kuch: <span>0</span></div>
+                    <div class="status-item">Aql: <span>0</span></div>
+                    <div class="status-item">Tezlik: <span>0</span></div>
+                    <div class="status-item">Intelekt: <span>0</span></div>
+                    <div class="status-item">Sezgi: <span>0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. KUNLIK KVESTLAR WINDOW (10s) -->
+    <div id="quest-modal" class="system-modal-overlay">
+        <div class="hud-outer-frame" id="quest-frame">
+            <div class="hud-inner-box">
+                <div class="laser-scanner"></div>
+                <div class="hud-header-title">[ KUNLIK KVESTLAR ]</div>
+                <div class="quest-text">
+                    Ko'rgan Solo Leveling animesini ko'rib ball ishlang va daraja ko'taring!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MAIN VIDEO 1 (Ovozli) -->
+    <div id="video1-container" class="video-container">
+        <video id="main-video-1" loop playsinline preload="auto">
+            <source src="video_2026-08-10_19-13-06.mp4" type="video/mp4">
+        </video>
+        <button class="action-btn" onclick="goToVideo2()">KEYINGISI &#10140;</button>
+    </div>
+
+    <!-- 5. MAIN VIDEO 2 (Ovozli) -->
+    <div id="video2-container" class="video-container">
+        <video id="main-video-2" loop playsinline preload="auto">
+            <source src="video_2026-08-10_19-13-06.mp4" type="video/mp4">
+        </video>
+        <button class="action-btn" onclick="openLevelUpModal()">KO'RIB BO'LDIM &#10003;</button>
+    </div>
+
+    <!-- 6. LEVEL UP MODAL -->
+    <div id="levelup-modal" class="system-modal-overlay">
+        <div class="hud-outer-frame" id="levelup-frame">
+            <div class="hud-inner-box">
+                <div class="laser-scanner"></div>
+                <div class="hud-header-title" style="color: #00f0ff; font-size: 1.9rem;">DARAJANINGIZ OSHDI!</div>
+                <div class="quest-text" style="font-weight: bold; font-size: 1.45rem;">
+                    Tabriklaymiz, siz yangi bosqichga ko'tarildingiz.
+                </div>
+                <!-- Tasdiqlash tugmasi -->
+                <a href="https://google.com" id="redirect-link" style="text-decoration: none;">
+                    <button class="hud-btn" onclick="finishPortal(event)">TASDIQLASH</button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const introContainer = document.getElementById('intro-container');
+        const introVideo = document.getElementById('intro-video');
+        
+        const statusModal = document.getElementById('status-modal');
+        const questModal = document.getElementById('quest-modal');
+        const levelupModal = document.getElementById('levelup-modal');
+
+        const video1Container = document.getElementById('video1-container');
+        const mainVideo1 = document.getElementById('main-video-1');
+        const video2Container = document.getElementById('video2-container');
+        const mainVideo2 = document.getElementById('main-video-2');
+        
+        const darkTransition = document.getElementById('dark-transition');
+
+        function startPortal() {
+            document.getElementById('start-overlay').style.display = 'none';
+
+            // Audio Unlock (Brauzer ovoz cheklovini olib tashlash)
+            const allVideos = [introVideo, mainVideo1, mainVideo2];
+            allVideos.forEach(vid => {
+                vid.muted = false;
+                vid.volume = 1.0;
+                let playPromise = vid.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        if (vid !== introVideo) {
+                            vid.pause();
+                            vid.currentTime = 0;
+                        }
+                    }).catch(err => console.log("Audio unlock:", err));
+                }
+            });
+
+            introContainer.classList.add('active');
+            
+            // 22 Soniyadan keyin Status oynasini ochish
+            setTimeout(() => {
+                showStatusWindow();
+            }, 22000);
+
+            introVideo.onended = () => {
+                showStatusWindow();
+            };
+        }
+
+        function showStatusWindow() {
+            introVideo.pause();
+            introContainer.classList.remove('active');
+            statusModal.classList.add('active');
+
+            setTimeout(() => {
+                statusModal.classList.remove('active');
+                showQuestWindow();
+            }, 20000); // 20 soniya
+        }
+
+        function showQuestWindow() {
+            questModal.classList.add('active');
+
+            setTimeout(() => {
+                questModal.classList.remove('active');
+                startVideo1();
+            }, 10000); // 10 soniya
+        }
+
+        function startVideo1() {
+            video1Container.classList.add('active');
+            mainVideo1.currentTime = 0;
+            mainVideo1.play();
+        }
+
+        function goToVideo2() {
+            darkTransition.classList.add('active');
+
+            setTimeout(() => {
+                mainVideo1.pause();
+                video1Container.classList.remove('active');
+                
+                video2Container.classList.add('active');
+                mainVideo2.currentTime = 0;
+                mainVideo2.play();
+
+                setTimeout(() => {
+                    darkTransition.classList.remove('active');
+                }, 300);
+            }, 800);
+        }
+
+        function openLevelUpModal() {
+            mainVideo2.pause();
+            levelupModal.classList.add('active');
+        }
+
+        function finishPortal(event) {
+            event.preventDefault();
+            const targetUrl = document.getElementById('redirect-link').href;
+
+            levelupModal.classList.remove('active');
+            darkTransition.classList.add('active');
+
+            setTimeout(() => {
+                window.location.href = targetUrl;
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
