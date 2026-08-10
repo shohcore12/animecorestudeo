@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>solo leviling o'yinlashtirilgan anime</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            color: #00f0ff;
+        }
+
+        /* START OVERLAY */
+        #start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #02050e;
+            z-index: 999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cyber-start-btn {
+            padding: 22px 60px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.05);
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.5), inset 0 0 15px rgba(0, 240, 255, 0.3);
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .cyber-start-btn:hover {
+            background: #00f0ff;
+            color: #000;
+            box-shadow: 0 0 60px #00f0ff;
+            transform: scale(1.05);
+        }
+
+        /* VIDEO CONTAINERS */
+        .video-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        .video-container.active {
+            display: block;
+            opacity: 1;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #dark-transition {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        #dark-transition.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* ACTION BUTTONS (RIGHT SIDE) */
+        .action-btn {
+            position: absolute;
+            right: 50px;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 18px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #00f0ff;
+            background: rgba(2, 10, 25, 0.85);
+            border: 1px solid #00f0ff;
+            border-right: 5px solid #00f0ff;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: all 0.3s;
+            z-index: 100;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .action-btn:hover {
+            background: #00f0ff;
+            color: #000;
+            box-shadow: 0 0 40px #00f0ff;
+        }
+
+        /* ==========================================
+           EXACT MATCH SCI-FI MODAL (RASMDAGI NUSHUSI)
+           ========================================== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 5, 15, 0.88);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+            backdrop-filter: blur(6px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Modal Ochilish Animatsiyasi */
+        .modal-overlay.active .hud-outer-frame {
+            animation: cyberModalOpen 0.6s cubic-bezier(0.15, 0.85, 0.35, 1.2) forwards;
+        }
+
+        @keyframes cyberModalOpen {
+            0% {
+                transform: scale(0.3) rotateX(25deg);
+                opacity: 0;
+                filter: brightness(3) blur(10px);
+            }
+            70% {
+                transform: scale(1.03) rotateX(0deg);
+                filter: brightness(1.5) blur(0px);
+            }
+            100% {
+                transform: scale(1) rotateX(0deg);
+                opacity: 1;
+                filter: brightness(1);
+            }
+        }
+
+        /* Outer Glowing Frame */
+        .hud-outer-frame {
+            position: relative;
+            width: 850px;
+            max-width: 92%;
+            height: 500px;
+            background: rgba(3, 14, 33, 0.85);
+            border: 2px solid #00aeff;
+            box-shadow: 
+                0 0 40px rgba(0, 174, 255, 0.7), 
+                inset 0 0 40px rgba(0, 174, 255, 0.4);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Outer HUD Decorative Frame Corners */
+        .hud-outer-frame::before {
+            content: '';
+            position: absolute;
+            top: -8px; left: -8px; right: -8px; bottom: -8px;
+            border: 2px solid #00f0ff;
+            clip-path: polygon(
+                0 45px, 45px 0, 
+                calc(100% - 45px) 0, 100% 45px, 
+                100% calc(100% - 45px), calc(100% - 45px) 100%, 
+                45px 100%, 0 calc(100% - 45px)
+            );
+            pointer-events: none;
+            box-shadow: 0 0 20px #00f0ff;
+        }
+
+        /* Top & Bottom Cyber Glowing Bars */
+        .hud-bar-top, .hud-bar-bottom {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 45%;
+            height: 6px;
+            background: #00f0ff;
+            box-shadow: 0 0 15px #00f0ff, 0 0 30px #00f0ff;
+        }
+        .hud-bar-top { top: -3px; }
+        .hud-bar-bottom { bottom: -3px; }
+
+        /* Inner Content Window (Rasmdagi kabi yashil-ko'k ichki ramka) */
+        .hud-inner-box {
+            width: 88%;
+            height: 75%;
+            border: 1px solid #13d6a6;
+            background: rgba(2, 12, 28, 0.95);
+            box-shadow: inset 0 0 25px rgba(0, 240, 255, 0.2), 0 0 15px rgba(19, 214, 166, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 35px 25px;
+            position: relative;
+            background-image: 
+                radial-gradient(ellipse at center, rgba(0, 150, 255, 0.12) 0%, transparent 75%),
+                linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 15px;
+        }
+
+        /* Notification Title Box */
+        .hud-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid #00f0ff;
+            padding: 6px 35px;
+            background: rgba(0, 240, 255, 0.08);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+        }
+
+        .hud-icon {
+            width: 32px;
+            height: 32px;
+            border: 2px solid #00f0ff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #00f0ff;
+            font-weight: bold;
+            font-size: 20px;
+            box-shadow: 0 0 8px #00f0ff;
+        }
+
+        .hud-title {
+            color: #ffffff;
+            font-size: 1.35rem;
+            letter-spacing: 5px;
+            font-weight: 700;
+            text-shadow: 0 0 12px #00f0ff;
+        }
+
+        /* Text Field */
+        .hud-text {
+            color: #d8f5ff;
+            font-size: 1.2rem;
+            text-align: center;
+            line-height: 1.6;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.7);
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        /* Action Buttons */
+        .hud-buttons {
+            display: flex;
+            gap: 30px;
+        }
+
+        .hud-btn {
+            padding: 10px 45px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+            background: transparent;
+            text-transform: uppercase;
+        }
+
+        .hud-btn-yes {
+            color: #00f0ff;
+            border: 1px solid #00f0ff;
+            box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+        }
+
+        .hud-btn-yes:hover {
+            background: #00f0ff;
+            color: #000;
+            box-shadow: 0 0 30px #00f0ff;
+        }
+
+        .hud-btn-no {
+            color: #ff2a6d;
+            border: 1px solid #ff2a6d;
+            box-shadow: 0 0 12px rgba(255, 42, 109, 0.4);
+        }
+
+        .hud-btn-no:hover {
+            background: #ff2a6d;
+            color: #fff;
+            box-shadow: 0 0 30px #ff2a6d;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- START OVERLAY (Barcha videolarning ovozini birinchi tugmada unlock qiladi) -->
+    <div id="start-overlay">
+        <button class="cyber-start-btn" onclick="startPortal()">TIZIMGA KIRISH</button>
+    </div>
+
+    <div id="dark-transition"></div>
+
+    <!-- 1. INTRO VIDEO (17s Ovozli) -->
+    <div id="intro-container" class="video-container">
+        <video id="intro-video" playsinline preload="auto">
+            <source src="video_2026-08-10_18-45-51.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- 2. ASOSIY VIDEO 1 (Ovozli) -->
+    <div id="video1-container" class="video-container">
+        <video id="main-video-1" loop playsinline preload="auto">
+            <source src="video_2026-08-10_18-45-51.mp4" type="video/mp4">
+        </video>
+        <button class="action-btn" onclick="goToVideo2()">KEYINGISI &#10140;</button>
+    </div>
+
+    <!-- 3. ASOSIY VIDEO 2 (Ovozli) -->
+    <div id="video2-container" class="video-container">
+        <video id="main-video-2" loop playsinline preload="auto">
+            <source src="video_2026-08-10_18-45-51.mp4" type="video/mp4">
+        </video>
+        <button class="action-btn" onclick="openNotificationModal()">KO'RIB BO'LDIM &#10003;</button>
+    </div>
+
+    <!-- 4. SCI-FI HUD NOTIFICATION MODAL -->
+    <div id="scifi-modal" class="modal-overlay">
+        <div class="hud-outer-frame">
+            <div class="hud-bar-top"></div>
+            
+            <div class="hud-inner-box">
+                <div class="hud-header">
+                    <div class="hud-icon">!</div>
+                    <div class="hud-title">NOTIFICATION</div>
+                </div>
+
+                <div class="hud-text" id="modal-text">
+                    0.002soniyadan keyin siz o'lishingiz mumkin.<br>Siz o'yinchi bo'lishni xoxlaysizmi?
+                </div>
+
+                <div class="hud-buttons" id="modal-actions">
+                    <button class="hud-btn hud-btn-yes" onclick="acceptPlayer()">HA</button>
+                    <!-- Yo'q tugmasi bosilganda o'tadigan havola -->
+                    <a href="https://google.com" class="hud-btn hud-btn-no">YO'Q</a>
+                </div>
+            </div>
+
+            <div class="hud-bar-bottom"></div>
+        </div>
+    </div>
+
+    <script>
+        const introContainer = document.getElementById('intro-container');
+        const introVideo = document.getElementById('intro-video');
+        const video1Container = document.getElementById('video1-container');
+        const mainVideo1 = document.getElementById('main-video-1');
+        const video2Container = document.getElementById('video2-container');
+        const mainVideo2 = document.getElementById('main-video-2');
+        
+        const darkTransition = document.getElementById('dark-transition');
+        const scifiModal = document.getElementById('scifi-modal');
+        const modalText = document.getElementById('modal-text');
+        const modalActions = document.getElementById('modal-actions');
+
+        let introTimer;
+
+        function startPortal() {
+            document.getElementById('start-overlay').style.display = 'none';
+
+            // BRAUZER OVOZ CHEKLOVINI OLIB TASHLASH (Audio Context Unlock)
+            const allVideos = [introVideo, mainVideo1, mainVideo2];
+            allVideos.forEach(vid => {
+                vid.muted = false;
+                vid.volume = 1.0;
+                // Birinchi gesture'da hammasini kadr ortida ishga tushirib darhol to'xtatamiz:
+                let promise = vid.play();
+                if (promise !== undefined) {
+                    promise.then(() => {
+                        if (vid !== introVideo) {
+                            vid.pause();
+                            vid.currentTime = 0;
+                        }
+                    }).catch(err => console.log("Autoplay handle:", err));
+                }
+            });
+
+            introContainer.classList.add('active');
+            
+            // 17 soniyadan so'ng keyingi videoga o'tish
+            introTimer = setTimeout(() => {
+                transitionToVideo1();
+            }, 17000);
+
+            introVideo.onended = () => {
+                clearTimeout(introTimer);
+                transitionToVideo1();
+            };
+        }
+
+        function transitionToVideo1() {
+            darkTransition.classList.add('active');
+            
+            setTimeout(() => {
+                introVideo.pause();
+                introContainer.classList.remove('active');
+                
+                video1Container.classList.add('active');
+                mainVideo1.currentTime = 0;
+                mainVideo1.play();
+                
+                setTimeout(() => {
+                    darkTransition.classList.remove('active');
+                }, 300);
+            }, 800);
+        }
+
+        function goToVideo2() {
+            darkTransition.classList.add('active');
+
+            setTimeout(() => {
+                mainVideo1.pause();
+                video1Container.classList.remove('active');
+                
+                video2Container.classList.add('active');
+                mainVideo2.currentTime = 0;
+                mainVideo2.play();
+
+                setTimeout(() => {
+                    darkTransition.classList.remove('active');
+                }, 300);
+            }, 800);
+        }
+
+        function openNotificationModal() {
+            scifiModal.classList.add('active');
+        }
+
+        function acceptPlayer() {
+            // Modalni animatsiya bilan qayta ochish va matnni yangilash
+            scifiModal.classList.remove('active');
+
+            setTimeout(() => {
+                modalText.innerHTML = "O'yinchi bo'lganingiz bilan tabriklaymiz.";
+                modalActions.style.display = 'none';
+                scifiModal.classList.add('active');
+
+                // 2 soniyadan so'ng ikkinchi saytga yo'naltirish (a tegi kabi)
+                setTimeout(() => {
+                    window.location.href = "https://youtube.com"; 
+                }, 2000);
+
+            }, 400);
+        }
+    </script>
+</body>
+</html>
