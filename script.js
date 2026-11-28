@@ -182,7 +182,7 @@ const ANIME_DATA = [
           {
             "num": 1,
             "title": "1-qism",
-            "src": ""
+            "src": "https://shoakem077.wistia.com/s/uq6dg1vmuxau9j3"
           },
           {
             "num": 2,
