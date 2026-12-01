@@ -108,7 +108,7 @@ const ANIME_DATA = [
         "name": "1-fasl",
         "episodes": [
           { "num": 1, "title": "1-qism", "src": "https://jumpshare.com/embed/Bl4QjRsfrQpX9hZxl2E0" },
-          { "num": 2, "title": "2-qism", "src": "solo leviling 2-qism.mp4" },
+          { "num": 2, "title": "2-qism", "src": "https://jumpshare.com/embed/3nTXmOLBq3r6gZuMI2aX" },
           { "num": 3, "title": "3-qism", "src": "solo leviling 3-qism.mp4" },
           { "num": 4, "title": "4-qism", "src": "solo leviling 4-qism.mp4" },
           { "num": 5, "title": "5-qism", "src": "solo leviling 5-qism.mp4" },
