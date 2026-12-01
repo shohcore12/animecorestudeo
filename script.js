@@ -98,6 +98,7 @@ const ANIME_DATA = [
     "hue": 250,
     "genres": ["action", "fantasy"],
     "genreLabel": "Jangari · Fantaziya",
+    "dublaj qilgan studea": "anidon & anibla , tomonidan vaqtinchalik sinov tariqasida olingan",
     "year": 2024,
     "status": "Davom etmoqda",
     "rating": "9.3",
@@ -109,7 +110,7 @@ const ANIME_DATA = [
         "episodes": [
           { "num": 1, "title": "1-qism", "src": "https://jumpshare.com/embed/Bl4QjRsfrQpX9hZxl2E0" },
           { "num": 2, "title": "2-qism", "src": "https://jumpshare.com/embed/3nTXmOLBq3r6gZuMI2aX" },
-          { "num": 3, "title": "3-qism", "src": "solo leviling 3-qism.mp4" },
+          { "num": 3, "title": "3-qism", "src": "https://jumpshare.com/embed/yCWG1ce2MPJASolqnowa" },
           { "num": 4, "title": "4-qism", "src": "solo leviling 4-qism.mp4" },
           { "num": 5, "title": "5-qism", "src": "solo leviling 5-qism.mp4" },
           { "num": 6, "title": "6-qism", "src": "solo leviling 6-qism.mp4" },
