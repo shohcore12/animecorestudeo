@@ -1,7 +1,7 @@
 const SITE_CONFIG = {
   heroImage: "photo_2026-07-11_16-47-36.jpg",
   introVideo: "video_2026-07-11_16-47-57.mp4",
-  introMaxSeconds: 19,
+  introMaxSeconds: 8,
   introOncePerSession: true,
   musicTracks: [ { title: "Dark is the Night", src: "Soviet_WW2_Song_-_Dark_is_the_Night_77376859.mp3" } ]
 };
@@ -550,21 +550,38 @@ function initTheme() {
 }
 
 // ==========================================
-// INTRO VIDEO
+// KIRISH VIDEOSI (INTRO) — XATOSIZ VA TEZ
 // ==========================================
 
+let introRevealed = false;
+
 function revealHeroContent() {
-  document.querySelectorAll(".reveal-up").forEach(el => requestAnimationFrame(() => el.classList.add("in")));
+  if (introRevealed) return;
+  introRevealed = true;
+  document.querySelectorAll(".reveal-up").forEach(el => {
+    requestAnimationFrame(() => el.classList.add("in"));
+  });
 }
 
 function hideIntro(overlay) {
-  if (!overlay) {
-    revealHeroContent();
-    return;
-  }
-  overlay.classList.add("hide");
   revealHeroContent();
-  setTimeout(() => overlay.remove(), 950);
+  const target = overlay || document.getElementById("introOverlay");
+  if (!target) return;
+
+  target.classList.add("hide");
+  target.style.pointerEvents = "none";
+
+  setTimeout(() => {
+    try {
+      const vid = target.querySelector("video");
+      if (vid) {
+        vid.pause();
+        vid.removeAttribute("src");
+        vid.load();
+      }
+      target.remove();
+    } catch (e) {}
+  }, 500);
 }
 
 function initIntro() {
@@ -574,33 +591,8 @@ function initIntro() {
     return;
   }
 
-  const alreadySeen = SITE_CONFIG.introOncePerSession && sessionStorage.getItem("animecore-intro-seen");
-  const hasVideo = Boolean(SITE_CONFIG.introVideo && SITE_CONFIG.introVideo.trim());
-
-  if (alreadySeen || !hasVideo) {
-    hideIntro(overlay);
-    return;
-  }
-
-  sessionStorage.setItem("animecore-intro-seen", "1");
-
-  const video = document.getElementById("introVideo");
-  const soundHint = document.getElementById("introSoundHint");
-  video.src = SITE_CONFIG.introVideo;
-
-  video.muted = false;
-  video.play().catch(() => {
-    video.muted = true;
-    video.play().catch(() => {});
-    if (soundHint) soundHint.classList.add("show");
-    const unmuteOnce = () => {
-      video.muted = false;
-      if (soundHint) soundHint.classList.remove("show");
-      overlay.removeEventListener("click", unmuteOnce);
-    };
-    overlay.addEventListener("click", unmuteOnce);
-  });
-
+  // O'tkazib yuborish tugmasi har doim darhol ishlasin
+  const skipBtn = document.getElementById("introSkip") || overlay.querySelector("button, .intro-skip, #skipBtn");
   let done = false;
   const finish = () => {
     if (done) return;
@@ -608,15 +600,80 @@ function initIntro() {
     hideIntro(overlay);
   };
 
-  video.addEventListener("ended", finish);
-  video.addEventListener("error", finish);
-  setTimeout(finish, SITE_CONFIG.introMaxSeconds * 1000);
+  if (skipBtn) {
+    skipBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      finish();
+    });
+  }
 
-  const skipBtn = document.getElementById("introSkip");
-  if (skipBtn) skipBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
+  let alreadySeen = false;
+  try {
+    alreadySeen = Boolean(SITE_CONFIG.introOncePerSession && sessionStorage.getItem("animecore-intro-seen"));
+  } catch (e) {
+    alreadySeen = false;
+  }
+
+  const videoPath = (SITE_CONFIG.introVideo || "").trim();
+  const video = document.getElementById("introVideo") || overlay.querySelector("video");
+
+  if (alreadySeen || !videoPath || !video) {
     finish();
-  });
+    return;
+  }
+
+  try {
+    sessionStorage.setItem("animecore-intro-seen", "1");
+  } catch (e) {}
+
+  const soundHint = document.getElementById("introSoundHint");
+  const maxSec = Number(SITE_CONFIG.introMaxSeconds) > 0 ? Number(SITE_CONFIG.introMaxSeconds) : 8;
+
+  // Agar 4 soniya ichida video o'ynashni boshlamasa, saytni bloklab qo'ymasdan ochib yuboradi
+  const startupGuard = setTimeout(() => {
+    if (video.paused || video.readyState < 2) {
+      finish();
+    }
+  }, 4000);
+
+  const hardTimeout = setTimeout(finish, maxSec * 1000);
+
+  const cleanupAndFinish = () => {
+    clearTimeout(startupGuard);
+    clearTimeout(hardTimeout);
+    finish();
+  };
+
+  video.addEventListener("ended", cleanupAndFinish, { once: true });
+  video.addEventListener("error", cleanupAndFinish, { once: true });
+  video.addEventListener("abort", cleanupAndFinish, { once: true });
+  video.addEventListener("playing", () => {
+    clearTimeout(startupGuard);
+  }, { once: true });
+
+  video.src = videoPath;
+  video.load();
+
+  // Brauzer ovozli autoplay'ni bloklasa, darhol ovozsiz (muted) ishga tushiradi
+  video.muted = false;
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+      video.muted = true;
+      if (soundHint) soundHint.classList.add("show");
+      video.play().catch(() => {
+        cleanupAndFinish();
+      });
+
+      const unmuteOnce = () => {
+        video.muted = false;
+        if (soundHint) soundHint.classList.remove("show");
+        overlay.removeEventListener("click", unmuteOnce);
+      };
+      overlay.addEventListener("click", unmuteOnce);
+    });
+  }
 }
 
 // ==========================================
@@ -645,6 +702,7 @@ function playTrack(index) {
   if (!audio || !SITE_CONFIG.musicTracks.length) return;
   musicState.index = (index + SITE_CONFIG.musicTracks.length) % SITE_CONFIG.musicTracks.length;
   const track = currentTrack();
+  if (!track || !track.src) return;
   audio.src = track.src;
   audio.play().then(() => {
     musicState.playing = true;
@@ -666,7 +724,7 @@ function toggleMusicPlay() {
     audio.play().then(() => {
       musicState.playing = true;
       updateMusicUI();
-    });
+    }).catch(() => {});
   } else {
     audio.pause();
     musicState.playing = false;
@@ -685,9 +743,14 @@ function initMusicWidget() {
   launcher.addEventListener("click", () => {
     panel.classList.toggle("open");
   });
-  document.getElementById("musicPlayBtn").addEventListener("click", toggleMusicPlay);
-  document.getElementById("musicNextBtn").addEventListener("click", () => playTrack(musicState.index + 1));
-  document.getElementById("musicPrevBtn").addEventListener("click", () => playTrack(musicState.index - 1));
+
+  const playBtn = document.getElementById("musicPlayBtn");
+  const nextBtn = document.getElementById("musicNextBtn");
+  const prevBtn = document.getElementById("musicPrevBtn");
+
+  if (playBtn) playBtn.addEventListener("click", toggleMusicPlay);
+  if (nextBtn) nextBtn.addEventListener("click", () => playTrack(musicState.index + 1));
+  if (prevBtn) prevBtn.addEventListener("click", () => playTrack(musicState.index - 1));
 
   const volume = document.getElementById("musicVolume");
   if (volume) {
@@ -698,6 +761,10 @@ function initMusicWidget() {
   }
 
   audio.addEventListener("ended", () => playTrack(musicState.index + 1));
+  audio.addEventListener("error", () => {
+    musicState.playing = false;
+    updateMusicUI();
+  });
 
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".music-widget")) panel.classList.remove("open");
@@ -924,7 +991,7 @@ function initAiWidget() {
 
   launcher.addEventListener("click", () => {
     const panel = document.getElementById("aiPanel");
-    if (panel.classList.contains("open")) closeAiPanel();
+    if (panel && panel.classList.contains("open")) closeAiPanel();
     else openAiPanel();
   });
   if (closeBtn) closeBtn.addEventListener("click", closeAiPanel);
@@ -939,8 +1006,9 @@ function initAiWidget() {
 // ==========================================
 
 function initScrollReveal() {
+  const items = document.querySelectorAll(".scroll-reveal, .panel-card");
   if (!("IntersectionObserver" in window)) {
-    document.querySelectorAll(".scroll-reveal, .panel-card").forEach(el => el.classList.add("in-view"));
+    items.forEach(el => el.classList.add("in-view"));
     return;
   }
   const observer = new IntersectionObserver((entries) => {
@@ -950,8 +1018,13 @@ function initScrollReveal() {
         observer.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
-  document.querySelectorAll(".scroll-reveal, .panel-card").forEach(el => observer.observe(el));
+  }, { threshold: 0.05, rootMargin: "0px 0px -20px 0px" });
+  items.forEach(el => observer.observe(el));
+
+  // Ba'zi elementlar ko'rinmay qolmasligi uchun sug'urta
+  setTimeout(() => {
+    items.forEach(el => el.classList.add("in-view"));
+  }, 800);
 }
 
 const homeState = { search: "", genre: "all", sort: "default" };
@@ -1027,11 +1100,15 @@ function renderContinueWatching() {
 
   const hasPoster = Boolean(anime.poster && anime.poster.trim());
   const thumb = card.querySelector(".continue-thumb");
-  thumb.style.setProperty("--hue", anime.hue);
-  thumb.style.backgroundImage = hasPoster ? `url('${anime.poster}')` : "none";
-  thumb.textContent = hasPoster ? "" : anime.kanji;
-  card.querySelector(".title").textContent = anime.title;
-  card.querySelector(".ep").textContent = `${season.name} \u00b7 ${ep.title}`;
+  if (thumb) {
+    thumb.style.setProperty("--hue", anime.hue);
+    thumb.style.backgroundImage = hasPoster ? `url('${anime.poster}')` : "none";
+    thumb.textContent = hasPoster ? "" : anime.kanji;
+  }
+  const titleEl = card.querySelector(".title");
+  const epEl = card.querySelector(".ep");
+  if (titleEl) titleEl.textContent = anime.title;
+  if (epEl) epEl.textContent = `${season.name} \u00b7 ${ep.title}`;
   card.href = `anime.html?id=${anime.id}`;
   strip.classList.add("show");
 }
@@ -1086,26 +1163,22 @@ function initHomePage() {
 const playerState = { anime: null, seasonIndex: 0, episodeIndex: 0 };
 let stallWatchdog = null;
 
-// Tashqi embed havolalarni (Streamable, OK.ru, Wistia, YouTube va h.k.) aniqlash va to'g'rilash
 function parseVideoSource(rawSrc) {
   const src = (rawSrc || "").trim();
   if (!src) return { type: "empty", url: "" };
 
-  // Agar to'g'ridan-to'g'ri video fayl bo'lsa (.mp4, .webm, .ogg, .m3u8)
   if (/\.(mp4|webm|ogg|m3u8)(\?.*)?$/i.test(src)) {
     return { type: "video", url: src };
   }
 
-  // Streamable havolalarini embed formatiga keltirish
   if (src.includes("streamable.com")) {
-    let cleanUrl = src.replace(/\?$/, ""); // Oxiridagi ortiqcha '?' belgisini olib tashlaydi
+    let cleanUrl = src.replace(/\?$/, "");
     if (!cleanUrl.includes("/e/")) {
       cleanUrl = cleanUrl.replace("streamable.com/", "streamable.com/e/");
     }
     return { type: "iframe", url: cleanUrl };
   }
 
-  // Wistia havolalarini embed formatiga keltirish
   if (src.includes("wistia.com")) {
     const match = src.match(/(?:medias|s|iframe)\/([a-zA-Z0-9]+)/);
     if (match && match[1]) {
@@ -1114,7 +1187,6 @@ function parseVideoSource(rawSrc) {
     return { type: "iframe", url: src };
   }
 
-  // YouTube havolalari uchun
   if (src.includes("youtube.com/watch") || src.includes("youtu.be/")) {
     const ytMatch = src.match(/(?:v=|youtu\.be\/)([^&?/]+)/);
     if (ytMatch && ytMatch[1]) {
@@ -1122,12 +1194,10 @@ function parseVideoSource(rawSrc) {
     }
   }
 
-  // Boshqa barcha http/https havolalar (masalan ok.ru/videoembed/...) uchun iframe
   if (/^https?:\/\//i.test(src)) {
     return { type: "iframe", url: src };
   }
 
-  // Lokal fayllar uchun default holat
   return { type: "video", url: src };
 }
 
@@ -1194,10 +1264,7 @@ function buildDetailShell(anime) {
               </div>
             </div>
             <div class="player-frame" id="playerFrame" style="--hue:${anime.hue}">
-              <!-- Lokal .mp4 videolar uchun -->
               <video id="mainVideo" controls preload="metadata" playsinline></video>
-              
-              <!-- Streamable, OK.ru, Wistia kabi tashqi serverlar uchun -->
               <iframe id="mainIframe" style="display:none; width:100%; height:100%; border:0; aspect-ratio:16/9;" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 
               <div class="player-empty" id="playerEmpty">
@@ -1239,7 +1306,7 @@ function armStallWatchdog(video, errorBox) {
   stallWatchdog = setTimeout(function check() {
     if (video.paused || video.ended) return;
     if (video.currentTime === lastTime) {
-      errorBox.classList.add("show");
+      if (errorBox) errorBox.classList.add("show");
       return;
     }
     lastTime = video.currentTime;
@@ -1253,7 +1320,8 @@ function loadEpisode(seasonIndex, episodeIndex) {
 
   const anime = playerState.anime;
   const season = anime.seasons[seasonIndex];
-  const ep = season.episodes[episodeIndex];
+  const ep = season && season.episodes ? season.episodes[episodeIndex] : null;
+  if (!ep) return;
 
   const video = document.getElementById("mainVideo");
   const iframe = document.getElementById("mainIframe");
@@ -1264,32 +1332,31 @@ function loadEpisode(seasonIndex, episodeIndex) {
 
   const parsed = parseVideoSource(ep.src);
 
-  // Oldingi pleyerlarni tozalash
   clearStallWatchdog();
   stopWatchCommentary();
-  errorBox.classList.remove("show");
-  
-  video.pause();
-  video.removeAttribute("src");
-  video.load();
-  video.style.display = "none";
+  if (errorBox) errorBox.classList.remove("show");
+
+  if (video) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.style.display = "none";
+  }
 
   if (iframe) {
     iframe.src = "about:blank";
     iframe.style.display = "none";
   }
 
-  if (parsed.type === "iframe") {
-    // Tashqi server (Streamable, OK.ru, Wistia)
-    emptyState.style.display = "none";
+  if (parsed.type === "iframe" && iframe) {
+    if (emptyState) emptyState.style.display = "none";
     iframe.style.display = "block";
     iframe.src = parsed.url;
     markWatched(anime.id, seasonIndex, episodeIndex);
     startWatchCommentary();
 
-  } else if (parsed.type === "video") {
-    // Lokal .mp4 fayl
-    emptyState.style.display = "none";
+  } else if (parsed.type === "video" && video) {
+    if (emptyState) emptyState.style.display = "none";
     video.style.display = "block";
     video.src = parsed.url;
     video.load();
@@ -1298,17 +1365,15 @@ function loadEpisode(seasonIndex, episodeIndex) {
 
     video.onerror = () => {
       clearStallWatchdog();
-      errorBox.classList.add("show");
+      if (errorBox) errorBox.classList.add("show");
     };
     video.onplaying = () => {
-      errorBox.classList.remove("show");
+      if (errorBox) errorBox.classList.remove("show");
       clearStallWatchdog();
       armStallWatchdog(video, errorBox);
       startWatchCommentary();
     };
-    video.onpause = () => {
-      stopWatchCommentary();
-    };
+    video.onpause = () => stopWatchCommentary();
     video.onended = () => {
       markWatched(anime.id, seasonIndex, episodeIndex);
       stopWatchCommentary();
@@ -1317,20 +1382,21 @@ function loadEpisode(seasonIndex, episodeIndex) {
       if (video.currentTime > 3) markWatched(anime.id, seasonIndex, episodeIndex);
     };
 
-    retryBtn.onclick = () => loadEpisode(seasonIndex, episodeIndex);
+    if (retryBtn) retryBtn.onclick = () => loadEpisode(seasonIndex, episodeIndex);
 
-  } else {
-    // Havola bo'sh bo'lsa
+  } else if (emptyState) {
     emptyState.style.display = "flex";
   }
 
   const seasonLabel = anime.seasons.length > 1 ? `${season.name} \u00b7 ` : "";
-  titleEl.innerHTML = `${seasonLabel}${ep.title}`;
+  if (titleEl) titleEl.innerHTML = `${seasonLabel}${ep.title}`;
 
   saveLastWatched(anime.id, seasonIndex, episodeIndex, anime.hue);
   renderSeasonTabs();
   renderEpisodeGrid();
-  document.getElementById("playerFrame").scrollIntoView({ behavior: "smooth", block: "center" });
+
+  const frame = document.getElementById("playerFrame");
+  if (frame) frame.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function saveLastWatched(animeId, seasonIndex, episodeIndex, hue) {
@@ -1359,6 +1425,7 @@ function renderSeasonTabs() {
     tabsEl.style.display = "none";
     return;
   }
+  tabsEl.style.display = "";
   tabsEl.innerHTML = playerState.anime.seasons.map((s, i) => `<button class="season-tab ${i === playerState.seasonIndex ? 'active' : ''}" data-season="${i}">${s.name}</button>`).join("");
 }
 
@@ -1384,16 +1451,22 @@ function renderEpisodeGrid() {
 }
 
 function wireDetailEvents() {
-  document.getElementById("seasonTabs").addEventListener("click", (e) => {
-    const btn = e.target.closest(".season-tab");
-    if (!btn) return;
-    loadEpisode(Number(btn.dataset.season), 0);
-  });
-  document.getElementById("episodeGrid").addEventListener("click", (e) => {
-    const btn = e.target.closest(".episode-btn");
-    if (!btn) return;
-    loadEpisode(playerState.seasonIndex, Number(btn.dataset.episode));
-  });
+  const tabsEl = document.getElementById("seasonTabs");
+  const gridEl = document.getElementById("episodeGrid");
+  if (tabsEl) {
+    tabsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".season-tab");
+      if (!btn) return;
+      loadEpisode(Number(btn.dataset.season), 0);
+    });
+  }
+  if (gridEl) {
+    gridEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".episode-btn");
+      if (!btn) return;
+      loadEpisode(playerState.seasonIndex, Number(btn.dataset.episode));
+    });
+  }
 }
 
 function initDetailPage() {
@@ -1425,15 +1498,23 @@ function initDetailPage() {
 }
 
 // ==========================================
-// ISHGA TUSHIRISH
+// ISHGA TUSHIRISH (HAR BIR MODUL XAVFSIZ)
 // ==========================================
 
+function safeRun(fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.warn("Modul ishga tushishida xato:", err);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  initTheme();
-  initIntro();
-  initHomePage();
-  initDetailPage();
-  initScrollReveal();
-  initMusicWidget();
-  initAiWidget();
+  safeRun(initTheme);
+  safeRun(initIntro);
+  safeRun(initHomePage);
+  safeRun(initDetailPage);
+  safeRun(initScrollReveal);
+  safeRun(initMusicWidget);
+  safeRun(initAiWidget);
 });
